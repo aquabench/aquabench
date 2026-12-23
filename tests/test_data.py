@@ -168,3 +168,16 @@ def test_augment_never_pads():
         ai, am = augment_pair(img, mask)
         assert ai.shape == img.shape and am.shape == mask.shape
         assert am.max() < 3 and am.min() >= 0
+
+
+def test_deepfish_no_habitat_overlap():
+    import csv
+    from pathlib import Path
+    mapping = Path(__file__).parents[1] / "scripts/deepfish_habitat_split/aquabench_deepfish_mapping.csv"
+    rows = list(csv.DictReader(mapping.open()))
+    splits = {s: [r for r in rows if r["new_split"] == s] for s in ("train", "validation", "test")}
+    habitats = [{r["habitat"] for r in split} for split in splits.values()]
+    assert sum(map(len, habitats)) == len(set.union(*habitats))
+    expected = DATASET_SPECS["DeepFish"]["samples"]
+    assert {s: len(r) for s, r in splits.items()} == {
+        "train": expected["train"], "validation": expected["val"], "test": expected["test"]}
