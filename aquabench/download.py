@@ -23,8 +23,9 @@ from aquabench.data import DATASETS, REFERENCE_PATCH_SIZE, canonical_name
 HF_REPO_ID = "TorbenGl/AQUABENCH"
 
 _SOURCE_SPLITS = {"train": "train", "val": "validation", "test": "test"}
-#: Catch-all object classes that are not evaluated: their pixels become the ignore index.
-REMOVED_CLASSES = {"COU": "Unknown Instance", "SeaClear": "unknown_instance", "TrashCan": "trash_unknown_instance"}
+#: Catch-all "unknown" classes that are not evaluated: their pixels become the ignore index.
+REMOVED_CLASSES = {"CoralScapes": "unknown hard substrate", "COU": "Unknown Instance",
+                   "SeaClear": "unknown_instance", "TrashCan": "trash_unknown_instance"}
 
 
 def convert_meta(name: str, src: dict) -> dict:

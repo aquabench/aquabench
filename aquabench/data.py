@@ -46,7 +46,7 @@ ALIASES: Dict[str, str] = {"cs": "CoralScapes", "df": "DeepFish", "sc": "SeaClea
 #: Expected size ``(H, W)``, class count and samples per split of each benchmark dataset, as on
 #: the hub. Other folder names are not checked.
 DATASET_SPECS: Dict[str, dict] = {
-    "CoralScapes": {"size": (512, 1024), "num_classes": 39, "samples": {"train": 1517, "val": 166, "test": 392}},
+    "CoralScapes": {"size": (512, 1024), "num_classes": 38, "samples": {"train": 1517, "val": 166, "test": 392}},
     "COU": {"size": (576, 1024), "num_classes": 23, "samples": {"train": 6753, "val": 1952, "test": 958}},
     "DeepFish": {"size": (576, 1024), "num_classes": 2, "samples": {"train": 302, "val": 125, "test": 193}},
     "L4S": {"size": (576, 1024), "num_classes": 2, "samples": {"train": 4223, "val": 610, "test": 1204}},

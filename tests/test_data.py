@@ -107,7 +107,7 @@ def _source_meta(name, removed_id):
     return {"name": name, "num_classes": n, "ignore_index": 255, "size": [576, 1024], "class_names": names}
 
 
-@pytest.mark.parametrize("name,removed_id", [("COU", 1), ("SeaClear", 34), ("TrashCan", 17)])
+@pytest.mark.parametrize("name,removed_id", [("CoralScapes", 12), ("COU", 1), ("SeaClear", 34), ("TrashCan", 17)])
 def test_removed_class_becomes_ignore_and_ids_shift(name, removed_id):
     """The removed id maps to ignore (not background), higher ids shift down and keep their names."""
     src = _source_meta(name, removed_id)
