@@ -1,6 +1,8 @@
 """Data layout, sizes and augmentation."""
 
 import json
+import sys
+import types
 
 import numpy as np
 import pytest
@@ -10,6 +12,7 @@ from PIL import Image
 from aquabench.config import default_config, load_config
 from aquabench.data import (DATASET_SPECS, DATASETS, SegDataset, augment_pair, check_dataset, input_size,
                             load_meta, resolve_datasets, token_grid, verify_data_root)
+from aquabench.download import REMOVED_CLASSES, download, drop_removed_class
 
 from conftest import write_toy
 
@@ -94,6 +97,56 @@ def test_wrong_sample_count_is_rejected(toy_suim):
     with pytest.raises(ValueError, match="expected 4 samples, found 3"):
         check_dataset(toy_suim / "SUIM")
     assert any("expected 4 samples, found 3" in p for p in verify_data_root(toy_suim, ["SUIM"], check_masks=False))
+
+
+def _source_meta(name, removed_id):
+    """Meta as convert_meta returns it, with the removed class at its hub id."""
+    n = DATASET_SPECS[name]["num_classes"] + 1
+    names = [f"c{i}" for i in range(n)]
+    names[removed_id] = REMOVED_CLASSES[name]
+    return {"name": name, "num_classes": n, "ignore_index": 255, "size": [576, 1024], "class_names": names}
+
+
+@pytest.mark.parametrize("name,removed_id", [("COU", 1), ("SeaClear", 34), ("TrashCan", 17)])
+def test_removed_class_becomes_ignore_and_ids_shift(name, removed_id):
+    """The removed id maps to ignore (not background), higher ids shift down and keep their names."""
+    src = _source_meta(name, removed_id)
+    meta, lut = drop_removed_class(src)
+    assert meta["num_classes"] == len(meta["class_names"]) == DATASET_SPECS[name]["num_classes"]
+    assert REMOVED_CLASSES[name] not in meta["class_names"]
+    higher, last = removed_id + 1, src["num_classes"] - 1
+    mask = np.array([0, removed_id, higher, last, 255], dtype=np.uint8)
+    out = lut[mask]
+    assert out.tolist() == [0, 255, higher - 1, last - 1, 255]
+    assert [meta["class_names"][v] for v in out[[0, 2, 3]]] == [src["class_names"][v] for v in mask[[0, 2, 3]]]
+    assert lut.dtype == np.uint8 and lut.shape == (256,)
+    assert lut[src["num_classes"]] == src["num_classes"]  # out-of-range values are not hidden
+
+
+def test_absent_removed_class_changes_nothing():
+    meta = {"name": "COU", "num_classes": 3, "ignore_index": 255, "class_names": ["background", "fish", "plant"]}
+    out, lut = drop_removed_class(meta)
+    assert out == meta and np.array_equal(lut, np.arange(256))
+
+
+def test_download_remaps_every_split(tmp_path, monkeypatch):
+    """download() writes remapped masks and meta; `datasets` is faked, the source is a local dir."""
+    values = {"train": 0, "validation": 1, "test": 2}
+    fake = types.ModuleType("datasets")
+    fake.load_dataset = lambda source, config: {
+        split: [{"image": Image.new("RGB", (4, 4)), "mask": Image.fromarray(np.full((4, 4), v, dtype=np.uint8))}]
+        for split, v in values.items()}
+    monkeypatch.setitem(sys.modules, "datasets", fake)
+    (tmp_path / "src" / "_metadata").mkdir(parents=True)
+    (tmp_path / "src" / "_metadata" / "cou.json").write_text(json.dumps(
+        {"default_img_size": [576, 1024], "num_classes": 3,
+         "id2label": {"0": "background", "1": "Unknown Instance", "2": "fish"}}))
+    download(tmp_path / "out", "COU", source=str(tmp_path / "src"))
+    out = tmp_path / "out" / "COU"
+    meta = json.loads((out / "meta.json").read_text())
+    assert (meta["num_classes"], meta["class_names"]) == (2, ["background", "fish"])
+    masks = [np.unique(np.array(Image.open(out / s / "masks" / "000000.png"))).tolist() for s in ("train", "val", "test")]
+    assert masks == [[0], [255], [1]]
 
 
 def test_input_size_matches_token_grid():

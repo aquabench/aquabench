@@ -47,13 +47,13 @@ ALIASES: Dict[str, str] = {"cs": "CoralScapes", "df": "DeepFish", "sc": "SeaClea
 #: the hub. Other folder names are not checked.
 DATASET_SPECS: Dict[str, dict] = {
     "CoralScapes": {"size": (512, 1024), "num_classes": 39, "samples": {"train": 1517, "val": 166, "test": 392}},
-    "COU": {"size": (576, 1024), "num_classes": 24, "samples": {"train": 6753, "val": 1952, "test": 958}},
+    "COU": {"size": (576, 1024), "num_classes": 23, "samples": {"train": 6753, "val": 1952, "test": 958}},
     "DeepFish": {"size": (576, 1024), "num_classes": 2, "samples": {"train": 302, "val": 125, "test": 193}},
     "L4S": {"size": (576, 1024), "num_classes": 2, "samples": {"train": 4223, "val": 610, "test": 1204}},
     "LIACi": {"size": (576, 1024), "num_classes": 11, "samples": {"train": 1233, "val": 137, "test": 191}},
-    "SeaClear": {"size": (576, 1024), "num_classes": 41, "samples": {"train": 6071, "val": 674, "test": 1865}},
+    "SeaClear": {"size": (576, 1024), "num_classes": 40, "samples": {"train": 6071, "val": 674, "test": 1865}},
     "SUIM": {"size": (480, 640), "num_classes": 8, "samples": {"train": 1297, "val": 228, "test": 110}},
-    "TrashCan": {"size": (576, 1024), "num_classes": 23, "samples": {"train": 5459, "val": 606, "test": 1147}},
+    "TrashCan": {"size": (576, 1024), "num_classes": 22, "samples": {"train": 5459, "val": 606, "test": 1147}},
     "UIIS10K": {"size": (480, 640), "num_classes": 11, "samples": {"train": 7234, "val": 804, "test": 2010}},
 }
 

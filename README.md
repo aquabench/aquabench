@@ -58,6 +58,11 @@ that training reads with Pillow only, plus each dataset's license notice:
   COU/ ...
 ```
 
+Download drops the catch-all "unknown" object class of COU (24 → 23 classes), SeaClear (41 → 40) and TrashCan
+(23 → 22): its pixels become the ignore index, not background, and higher class ids move down by one.
+CoralScapes "unknown hard substrate" is a real substrate class and stays. Data downloaded before this change
+is rejected at load; re-download it with `--force`.
+
 Set `$AQUABENCH_DATA` to skip passing `data_root` to `run` / `evaluate`.
 
 | Dataset | hub config | | Dataset | hub config |

@@ -23,6 +23,8 @@ from aquabench.data import DATASETS, REFERENCE_PATCH_SIZE, canonical_name
 HF_REPO_ID = "TorbenGl/AQUABENCH"
 
 _SOURCE_SPLITS = {"train": "train", "val": "validation", "test": "test"}
+#: Catch-all object classes that are not evaluated: their pixels become the ignore index.
+REMOVED_CLASSES = {"COU": "Unknown Instance", "SeaClear": "unknown_instance", "TrashCan": "trash_unknown_instance"}
 
 
 def convert_meta(name: str, src: dict) -> dict:
@@ -39,6 +41,25 @@ def convert_meta(name: str, src: dict) -> dict:
         "size": size,
         "class_names": class_names,
     }
+
+
+def drop_removed_class(meta: dict) -> Tuple[dict, np.ndarray]:
+    """Meta without the dataset's removed class, and the uint8 table that remaps its masks: the removed
+    id becomes ignore, higher class ids move down by one. No change if the class is not in ``meta``."""
+    lut = np.arange(256, dtype=np.uint8)
+    removed, names = REMOVED_CLASSES.get(meta["name"]), meta["class_names"]
+    if removed not in names:
+        return meta, lut
+    i, n = names.index(removed), meta["num_classes"]
+    lut[i] = meta["ignore_index"]
+    lut[i + 1:n] -= 1  # values >= n stay as they are, so `verify` still reports them
+    return {**meta, "num_classes": n - 1, "class_names": names[:i] + names[i + 1:]}, lut
+
+
+def _samples(split, lut: Optional[np.ndarray]):
+    """(image, mask) pairs of one source split, masks remapped through ``lut`` if given."""
+    for ex in split:
+        yield ex["image"], ex["mask"] if lut is None else lut[np.asarray(ex["mask"])]
 
 
 def write_dataset(out_dir: Union[str, Path], meta: dict,
@@ -107,9 +128,12 @@ def download(data_root: Union[str, Path], datasets: Union[str, Sequence[str]] = 
         if meta_file is None:
             raise FileNotFoundError(f"_metadata/{config}.json not found in {source}")
         meta = convert_meta(name, json.loads(meta_file.read_text()))
+        meta, lut = drop_removed_class(meta)
+        if name not in REMOVED_CLASSES:
+            lut = None
         hf = load_dataset(source, config)
         splits = {
-            split: ((ex["image"], ex["mask"]) for ex in hf[src])
+            split: _samples(hf[src], lut)
             for split, src in _SOURCE_SPLITS.items() if src in hf
         }
         write_dataset(out, meta, splits)
